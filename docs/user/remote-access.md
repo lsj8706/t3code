@@ -338,6 +338,11 @@ anyone who can use the host's browser tabs can still view its `localhost` pages
 there. An administrator can also turn it off with a
 [managed policy](./managed-policy.md#other-capabilities).
 
+Tabs reopen after the environment or the desktop app restarts, each on the page
+it last loaded, with the same profile's sign-ins and site data but without its
+page history. Incognito tabs and tabs an agent kept in the background do not
+come back.
+
 The first tab downloads a headless Chrome, about 120 MB, into the T3 home. It
 is the same browser [HTML renders](html-renders.md) use, so a host downloads it
 only once. Some Linux hosts need [setup](#browser-host-setup) before it can
