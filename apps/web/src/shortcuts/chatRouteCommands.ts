@@ -187,6 +187,7 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
       "preview.zoomOut": zoomCommand("zoom-out"),
       "preview.resetZoom": zoomCommand("reset-zoom"),
       "preview.find": previewCommand("find"),
+      "preview.toggleDeviceToolbar": previewCommand("toggle-device-toolbar"),
     },
     {
       when: () =>
