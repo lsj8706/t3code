@@ -52,6 +52,7 @@ import {
   sortPinnedThreadsByOrderKey,
 } from "@t3tools/client-runtime/state/thread-sort";
 import { resolveProjectExpanded } from "../uiStateStore";
+import { derivePhysicalProjectKeyFromPath } from "@t3tools/client-runtime/state/project-grouping";
 import { threadSearchMatchKey } from "@t3tools/client-runtime/state/thread-search";
 import { EnvironmentId, ProjectId, ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
 
@@ -1750,6 +1751,7 @@ it("groups chats by checkout path across registered projects, branches and envir
       worktreePath,
       branch,
     });
+  const afterRemoval = "2026-03-11T00:00:00.000Z";
   const folders = groupSidebarThreadsByWorktree(
     [main, linked, empty, remote],
     [
@@ -1759,7 +1761,18 @@ it("groups chats by checkout path across registered projects, branches and envir
       thread("remote", remote, null, "main"),
       thread("unregistered", main, "/trees/feature", "feature"),
     ],
-    [thread("settled", main, "/trees/done", "done"), thread("also-root", main, null, "main")],
+    [
+      thread("settled", main, "/trees/done", "done"),
+      thread("also-root", main, null, "main"),
+      thread("removed", main, "/trees/removed", "removed"),
+      { ...thread("restarted", main, "/trees/restarted", "restarted"), createdAt: afterRemoval },
+    ],
+    Object.fromEntries(
+      ["/trees/removed", "/trees/restarted", "/trees/feature"].map((path) => [
+        `worktree:${derivePhysicalProjectKeyFromPath(main.environmentId, path)}`,
+        "2026-03-10T00:00:00.000Z",
+      ]),
+    ),
   );
   expect(
     folders.map(({ group, threads }) => [
@@ -1774,8 +1787,9 @@ it("groups chats by checkout path across registered projects, branches and envir
     [remote.environmentId, remote.workspaceRoot, ["remote"]],
     [main.environmentId, "/trees/feature", ["unregistered"]],
     [main.environmentId, "/trees/done", []],
+    [main.environmentId, "/trees/restarted", []],
   ]);
-  expect(new Set(folders.map(({ group }) => group.projectKey)).size).toBe(6);
+  expect(new Set(folders.map(({ group }) => group.projectKey)).size).toBe(7);
   const registered = folders[1]!.group;
   const inferred = folders[4]!.group;
   expect(registered.id).toBe(linked.id);

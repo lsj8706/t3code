@@ -23,8 +23,16 @@ export interface WorktreeFolder extends Project {
 }
 
 export function groupSidebarThreadsByWorktree<
-  T extends Pick<SidebarThreadSummary, "environmentId" | "projectId" | "worktreePath">,
->(projects: readonly Project[], threads: readonly T[], unlisted: readonly T[] = []) {
+  T extends Pick<
+    SidebarThreadSummary,
+    "environmentId" | "projectId" | "worktreePath" | "createdAt"
+  >,
+>(
+  projects: readonly Project[],
+  threads: readonly T[],
+  unlisted: readonly T[] = [],
+  removedAt: Readonly<Record<string, string>> = {},
+) {
   const folders = new Map<string, { group: WorktreeFolder; threads: T[] }>();
   const projectByRef = new Map<string, Project>();
   function addFolder(project: Project, worktreePath: string | null) {
@@ -52,15 +60,21 @@ export function groupSidebarThreadsByWorktree<
     for (const ref of group.memberProjectRefs)
       projectByRef.set(scopedProjectKey(ref), group.representative);
   }
-  function folderFor(thread: T) {
+  function folderFor(thread: T, keepsRemoved: boolean) {
     const owner = projectByRef.get(scopedProjectKey(thread));
     if (!owner) return undefined;
     const path = thread.worktreePath || owner.workspaceRoot;
-    return folders.get(worktreeFolderKey(thread.environmentId, path)) ?? addFolder(owner, path);
+    const key = worktreeFolderKey(thread.environmentId, path);
+    const removed = removedAt[key];
+    const existing = folders.get(key);
+    if (existing) return existing;
+    if (!keepsRemoved && removed !== undefined && thread.createdAt <= removed) return undefined;
+    return addFolder(owner, path);
   }
-  for (const thread of threads) folderFor(thread)?.threads.push(thread);
-  // A worktree keeps its section while any thread remains, such as a settled one listed elsewhere.
-  for (const thread of unlisted) folderFor(thread);
+  for (const thread of threads) folderFor(thread, true)?.threads.push(thread);
+  // A worktree keeps its section while any thread remains, such as a settled one listed elsewhere,
+  // until it is removed; a thread started there afterwards brings it back.
+  for (const thread of unlisted) folderFor(thread, false);
   return [...folders.values()].filter(
     ({ group, threads }) => threads.length > 0 || (group.archivedAt == null && !group.isScratch),
   );

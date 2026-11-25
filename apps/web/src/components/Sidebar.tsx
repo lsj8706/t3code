@@ -357,6 +357,7 @@ const WORKING_SHELF_EXPANDED_KEY = "t3code:sidebar:working-expanded";
 
 const WORKTREE_FOLDER_ORDER = Schema.Array(Schema.String);
 const WORKTREE_FOLDER_NAMES = Schema.Record(Schema.String, Schema.String);
+const WORKTREE_FOLDER_REMOVED_AT = Schema.Record(Schema.String, Schema.String);
 
 const inboxReturns = createInboxReturnTracker();
 
@@ -561,6 +562,11 @@ function useSidebarThreads(input: {
     [],
     WORKTREE_FOLDER_ORDER,
   );
+  const [worktreeRemovedAt, setWorktreeRemovedAt] = useLocalStorage(
+    "t3code:sidebar:worktree-removed-at",
+    {},
+    WORKTREE_FOLDER_REMOVED_AT,
+  );
   const folders =
     input.worktreeProjects !== null
       ? orderItemsByPreferredIds({
@@ -568,6 +574,7 @@ function useSidebarThreads(input: {
             input.worktreeProjects,
             activeThreads,
             partition.visibleThreads,
+            worktreeRemovedAt,
           ),
           preferredIds: worktreeOrder,
           getId: (folder) => folder.group.projectKey,
@@ -644,6 +651,8 @@ function useSidebarThreads(input: {
       const visible = projectFolders.map(({ group }) => group.projectKey);
       setWorktreeOrder((saved) => moveWorktreeFolder(saved, visible, source, target));
     },
+    removeFolder: (key: string) =>
+      setWorktreeRemovedAt((current) => ({ ...current, [key]: new Date().toISOString() })),
     toggleProjectFolder: (group: SidebarFolderGroup) => {
       const keys = folderExpansionKeys(group);
       setProjectExpanded(keys, !resolveProjectExpanded(projectExpandedById, keys));
@@ -1326,60 +1335,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       );
     else void handleNewThread(ref);
   });
-  const handleProjectFolderContextMenu = useStableCallback(
-    (group: SidebarFolderGroup, position: { x: number; y: number }, source: ContextMenuSource) => {
-      const api = readLocalApi();
-      if (!api) return;
-      void (async () => {
-        const clicked = await settlePromise(() =>
-          api.contextMenu.show(
-            [
-              { id: "new-thread", label: gt("New thread") },
-              { id: "copy-path", label: gt("Copy path") },
-              ...("worktreePath" in group ? [{ id: "rename", label: gt("Rename") }] : []),
-              ...(!("worktreePath" in group) && canPinProject(group)
-                ? [
-                    group.pinned
-                      ? { id: "unpin", label: gt("Unpin project"), icon: "pin-off" }
-                      : { id: "pin", label: gt("Pin project"), icon: "pin" },
-                  ]
-                : []),
-              ...("worktreePath" in group
-                ? []
-                : [{ id: "project-settings", label: gt("Project settings"), icon: "settings" }]),
-            ],
-            position,
-            source,
-          ),
-        );
-        if (clicked._tag === "Failure") return;
-        switch (clicked.value) {
-          case "new-thread":
-            startThreadInProjectFolder(group);
-            return;
-          case "copy-path": {
-            const path =
-              "worktreePath" in group
-                ? (group.worktreePath ?? group.workspaceRoot)
-                : group.workspaceRoot;
-            copyPathToClipboard(path, { path });
-            return;
-          }
-          case "rename":
-            setRenamingFolderKey(group.projectKey);
-            return;
-          case "pin":
-          case "unpin":
-            if (!("worktreePath" in group)) setProjectGroupPinned(group, clicked.value === "pin");
-            return;
-          case "project-settings":
-            if (!("worktreePath" in group)) openProjectSettings(group);
-            return;
-        }
-      })();
-    },
-  );
-
   const {
     workingShelfEnabled,
     pinnedThreads,
@@ -1404,6 +1359,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     toggleWorkingShelf,
     projectFolders,
     moveFolder,
+    removeFolder,
     toggleProjectFolder,
     renderedSettledThreads,
     visibleSnoozedThreads,
@@ -1443,6 +1399,72 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     keepEmptyFolders: (group) =>
       scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
   });
+
+  const handleProjectFolderContextMenu = useStableCallback(
+    (group: SidebarFolderGroup, position: { x: number; y: number }, source: ContextMenuSource) => {
+      const api = readLocalApi();
+      if (!api) return;
+      void (async () => {
+        const clicked = await settlePromise(() =>
+          api.contextMenu.show(
+            [
+              { id: "new-thread", label: gt("New thread") },
+              { id: "copy-path", label: gt("Copy path") },
+              ...("worktreePath" in group ? [{ id: "rename", label: gt("Rename") }] : []),
+              ...("worktreePath" in group &&
+              group.worktreePath !== null &&
+              projectFolders?.some(
+                (folder) =>
+                  folder.group.projectKey === group.projectKey &&
+                  folder.threads.length + folder.hiddenThreads.length === 0,
+              )
+                ? [{ id: "remove", label: gt("Remove from sidebar") }]
+                : []),
+              ...(!("worktreePath" in group) && canPinProject(group)
+                ? [
+                    group.pinned
+                      ? { id: "unpin", label: gt("Unpin project"), icon: "pin-off" }
+                      : { id: "pin", label: gt("Pin project"), icon: "pin" },
+                  ]
+                : []),
+              ...("worktreePath" in group
+                ? []
+                : [{ id: "project-settings", label: gt("Project settings"), icon: "settings" }]),
+            ],
+            position,
+            source,
+          ),
+        );
+        if (clicked._tag === "Failure") return;
+        switch (clicked.value) {
+          case "new-thread":
+            startThreadInProjectFolder(group);
+            return;
+          case "copy-path": {
+            const path =
+              "worktreePath" in group
+                ? (group.worktreePath ?? group.workspaceRoot)
+                : group.workspaceRoot;
+            copyPathToClipboard(path, { path });
+            return;
+          }
+          case "rename":
+            setRenamingFolderKey(group.projectKey);
+            return;
+          case "remove":
+            removeFolder(group.projectKey);
+            return;
+          case "pin":
+          case "unpin":
+            if (!("worktreePath" in group)) setProjectGroupPinned(group, clicked.value === "pin");
+            return;
+          case "project-settings":
+            if (!("worktreePath" in group)) openProjectSettings(group);
+            return;
+        }
+      })();
+    },
+  );
 
   // Ranked across environments as the palette ranks them, so one
   // environment's list does not sit above another's better matches; rows

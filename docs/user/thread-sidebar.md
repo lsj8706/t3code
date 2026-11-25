@@ -168,8 +168,9 @@ Use **Add project** to register each folder you want to keep, including linked G
 Drag a folder heading onto another folder to change their order. With a heading focused,
 **Option+↑/↓** on Mac or **Alt+↑/↓** also moves it. This client remembers your order.
 Each folder stays in the sidebar when empty. A worktree you did not register keeps its folder
-while any of its threads remains, including settled ones. Its pen button starts a thread in that
-checkout.
+while any of its threads remains, including settled ones. Once it has no active threads, right-click
+it and choose **Remove from sidebar** to hide it on this client; starting a new thread in that
+worktree brings it back. Its pen button starts a thread in that checkout.
 Threads stay with their directory when you switch branches. Right-click a folder and choose
 **Rename** to save a display name on this client.
 
