@@ -809,7 +809,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         ? {
             label: gt("Waiting", { $context: "thread status" }),
             icon: "waiting" as const,
-            className: "text-muted-foreground",
+            className: "text-info-foreground",
           }
         : status === "approval"
           ? {

@@ -943,9 +943,6 @@ export function shouldRecedeSidebarThread(input: {
   ) {
     return false;
   }
-  if (input.status === "waiting") {
-    return true;
-  }
   if (input.status === "ready") {
     return !input.isUnread && !input.isWoke;
   }
@@ -1028,7 +1025,7 @@ export function resolveWindowTitleThreadStatus(
 
 /**
  * The dot on a closed boring-sidebar folder: the most urgent state among its
- * hidden threads. Waiting threads stay quiet, like their rows.
+ * hidden threads. A waiting thread shows as working, like its row.
  */
 export function resolveSidebarFolderDot(
   threads: ReadonlyArray<ThreadStatusInput & SidebarThreadStatusInput>,
@@ -1048,7 +1045,8 @@ export function resolveSidebarFolderDot(
     (thread) => resolveSidebarRowStatus(thread) === "ready" && hasUnseenCompletion(thread),
   );
   if (hasUnread) return "unread";
-  if (statuses.has("working") || statuses.has("preparing")) return "working";
+  if (statuses.has("working") || statuses.has("preparing") || statuses.has("waiting"))
+    return "working";
   return null;
 }
 
