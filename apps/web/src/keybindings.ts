@@ -206,19 +206,71 @@ export function resolveShortcutCommand(
   options?: ShortcutMatchOptions,
 ): KeybindingCommand | null {
   const platform = resolvePlatform(options);
-  const context = resolveContext(options);
-  if (options?.context?.editableFocus === undefined && typeof document !== "undefined") {
-    context.editableFocus = isEditableFocused(event.target ?? document.activeElement);
+  const indexesByKey = bindingIndexesByKey(keybindings);
+  const candidates: number[] = [];
+  for (const key of resolveEventKeys(event)) {
+    const indexes = indexesByKey.get(key);
+    if (indexes) candidates.push(...indexes);
   }
+  if (candidates.length === 0) return null;
+  candidates.sort((left, right) => right - left);
 
-  for (let index = keybindings.length - 1; index >= 0; index -= 1) {
+  // Context reads the DOM, so plain keystrokes that match no binding skip it.
+  let context: ShortcutMatchContext | null = null;
+  const readContext = () => {
+    if (context) return context;
+    context = resolveContext(options);
+    if (options?.context?.editableFocus === undefined && typeof document !== "undefined") {
+      context.editableFocus = isEditableFocused(event.target ?? document.activeElement);
+    }
+    return context;
+  };
+
+  let previous = -1;
+  for (const index of candidates) {
+    if (index === previous) continue;
+    previous = index;
     const binding = keybindings[index];
     if (!binding) continue;
-    if (!matchesWhenClause(binding.whenAst, context)) continue;
-    if (!matchesKeybindingShortcut(event, shortcutForContext(binding, context), platform)) continue;
+    const modifierShortcut = shortcutForContext(binding, { composerRequiresModifier: true });
+    const contextDependent = modifierShortcut !== binding.shortcut;
+    if (
+      !matchesKeybindingShortcut(event, binding.shortcut, platform) &&
+      !(contextDependent && matchesKeybindingShortcut(event, modifierShortcut, platform))
+    ) {
+      continue;
+    }
+    const bindingContext = readContext();
+    if (!matchesWhenClause(binding.whenAst, bindingContext)) continue;
+    if (
+      contextDependent &&
+      !matchesKeybindingShortcut(event, shortcutForContext(binding, bindingContext), platform)
+    ) {
+      continue;
+    }
     return binding.command;
   }
   return null;
+}
+
+const bindingIndexesByKeyCache = new WeakMap<
+  ResolvedKeybindingsConfig,
+  ReadonlyMap<string, readonly number[]>
+>();
+
+function bindingIndexesByKey(
+  keybindings: ResolvedKeybindingsConfig,
+): ReadonlyMap<string, readonly number[]> {
+  const cached = bindingIndexesByKeyCache.get(keybindings);
+  if (cached) return cached;
+  const built = new Map<string, number[]>();
+  keybindings.forEach((binding, index) => {
+    const indexes = built.get(binding.shortcut.key);
+    if (indexes) indexes.push(index);
+    else built.set(binding.shortcut.key, [index]);
+  });
+  bindingIndexesByKeyCache.set(keybindings, built);
+  return built;
 }
 
 export function resolveChatShortcutCommand(
