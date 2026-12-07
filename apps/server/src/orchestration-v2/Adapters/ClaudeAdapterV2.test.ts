@@ -12985,16 +12985,24 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     {
       tool: createTask("2", "Implement"),
       listId: " list/ID ",
+      store: "list id",
       directory: "list-ID",
       status: "pending",
     },
   ] as const)(
     "recovers persisted tasks from the $store store on the first $tool.name after restart",
-    ({ tool, listId, store, status }) =>
+    (row) =>
       Effect.gen(function* () {
+        const { tool, listId, status } = row;
         const fs = yield* FileSystem.FileSystem;
         const harness = yield* makeTaskToolHarnessWithOptions({ CLAUDE_CODE_TASK_LIST_ID: listId });
-        const tasksDir = `${harness.configDir}/tasks/${store === "thread" ? harness.threadId : WAKE_NATIVE_SESSION}`;
+        const directory =
+          "directory" in row
+            ? row.directory
+            : row.store === "thread"
+              ? harness.threadId
+              : WAKE_NATIVE_SESSION;
+        const tasksDir = `${harness.configDir}/tasks/${directory}`;
         yield* fs.makeDirectory(tasksDir, { recursive: true });
         // The native tool has already written its result before emitting the SDK frame.
         for (const task of [
@@ -13041,7 +13049,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const harness = yield* makeTaskToolHarness;
-        const tasksDir = `${harness.configDir}/tasks/${WAKE_NATIVE_SESSION}`;
+        const tasksDir = `${harness.configDir}/tasks/${harness.threadId}`;
         // Claude has removed the task file before emitting the SDK frame.
         yield* fs.makeDirectory(tasksDir, { recursive: true });
         yield* fs.writeFileString(`${tasksDir}/.highwatermark`, "1");
@@ -13169,7 +13177,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const harness = yield* makeTaskToolHarness;
-      const tasksDir = `${harness.configDir}/tasks/${WAKE_NATIVE_SESSION}`;
+      const tasksDir = `${harness.configDir}/tasks/${harness.threadId}`;
       yield* fs.makeDirectory(tasksDir, { recursive: true });
       yield* fs.writeFileString(
         `${tasksDir}/1.json`,
