@@ -6427,7 +6427,6 @@
   "849af2fa824fea55": "Det gick inte att starta inspelningen",
   "a271b4b0bc0bba8e": "Skärmbilden sparades",
   "796eb1e3dbd2359e": "Det gick inte att kopiera skärmbildens sökväg",
-  "ae32c462968b0f93": "Det gick inte att kopiera skärmbilden",
   "d96a16d699f1a6df": "Det gick inte att ta en skärmbild",
   "b18dda39d9585f3e": "Kunde inte fånga det valda elementet",
   "cd312dae87fc794f": "Anteckningen behölls utan skärmbilden.",
@@ -12519,5 +12518,7 @@
   "99963c0142e17f00": "För det nya {tracker}-kontot.",
   "6d8e4ebc889bace9": "Lägg till konto",
   "5807c08e225c6b3d": "Ladda ned",
-  "0d50b5bfe7151ece": "Det gick inte att ladda ned filen"
+  "0d50b5bfe7151ece": "Det gick inte att ladda ned filen",
+  "0ab16faca23d31b4": "Bifoga i chatten",
+  "5fa1bf9356566f49": "Öppna chatten som den här skärmbilden eller inspelningen kommer från och försök igen."
 }

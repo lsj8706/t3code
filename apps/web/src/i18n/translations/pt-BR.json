@@ -6425,7 +6425,6 @@
   "849af2fa824fea55": "Não foi possível iniciar a gravação",
   "a271b4b0bc0bba8e": "Captura de tela salva",
   "796eb1e3dbd2359e": "Não foi possível copiar o caminho da captura de tela",
-  "ae32c462968b0f93": "Não foi possível copiar a captura de tela",
   "d96a16d699f1a6df": "Não foi possível fazer a captura de tela",
   "b18dda39d9585f3e": "Não foi possível capturar o elemento escolhido",
   "cd312dae87fc794f": "A anotação foi mantida sem a captura de tela.",
@@ -12512,5 +12511,7 @@
   "99963c0142e17f00": "Para a nova conta do {tracker}.",
   "6d8e4ebc889bace9": "Adicionar conta",
   "5807c08e225c6b3d": "Baixar",
-  "0d50b5bfe7151ece": "Não foi possível baixar o arquivo"
+  "0d50b5bfe7151ece": "Não foi possível baixar o arquivo",
+  "0ab16faca23d31b4": "Anexar ao chat",
+  "5fa1bf9356566f49": "Abra o chat de onde veio esta captura e tente novamente."
 }
