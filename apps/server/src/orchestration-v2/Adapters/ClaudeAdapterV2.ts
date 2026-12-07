@@ -1422,6 +1422,7 @@ const decodeClaudeHistoryMessages = Schema.decodeUnknownEffect(
       Schema.Struct({
         type: Schema.String,
         uuid: Schema.String,
+        isQueuedCommand: Schema.optional(Schema.Unknown),
         message: Schema.Struct({ content: Schema.Unknown, model: Schema.optional(Schema.Unknown) }),
       }),
     ),
@@ -1444,6 +1445,7 @@ export function claudeResumeSessionAt(
   messages: ReadonlyArray<{
     readonly type: string;
     readonly uuid: string;
+    readonly isQueuedCommand?: unknown;
     readonly message: { readonly content: unknown };
   }>,
 ): string | undefined {
@@ -1485,7 +1487,10 @@ export function claudeResumeSessionAt(
     }
     break;
   }
-  return end === messages.length ? undefined : messages[end - 1]?.uuid;
+  if (end === messages.length) return undefined;
+  // A steer taken mid-turn is stored only as a queued_command attachment, so the CLI cannot resume at it.
+  while (end > 0 && messages[end - 1]!.isQueuedCommand === true) end--;
+  return messages[end - 1]?.uuid;
 }
 
 const claudeConfigDirOf = (
